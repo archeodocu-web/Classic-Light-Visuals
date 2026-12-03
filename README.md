@@ -25,6 +25,5 @@ Restores a classic light-bulb marker for Ambient Lights in Foundry VTT V14. The 
 - The module does not update Scene documents, light radii, intensities, visibility, or permissions.
 - It is independent of `token-light-controls` and does not modify Scene Controls.
 
-## Verification status
+<img width="3440" height="1440" alt="grafik" src="https://github.com/user-attachments/assets/bac6f37e-fc0b-4ba7-97af-f0d1db2d3c4d" />
 
-The package structure and JavaScript syntax were checked. It has not been launched inside a live Foundry VTT V14 world in this environment, so the visual result still needs an in-client check. In particular, the exact handle layout can vary with the light shape and future Foundry updates.
