@@ -1,24 +1,40 @@
 const MODULE_ID = "classic-light-visuals";
-const ICON_PATH = `modules/${MODULE_ID}/icons/classic-bulb.svg`;
+const ICON_ON_PATH = `modules/${MODULE_ID}/icons/classic-bulb.svg`;
+const ICON_OFF_PATH = `modules/${MODULE_ID}/icons/classic-bulb-off.svg`;
 const ICON_NAME = "classic-light-visuals-bulb";
 const DEFAULT_SIZE = 40;
 const MIN_SIZE = 20;
 const MAX_SIZE = 96;
 
-let bulbTexturePromise;
+let bulbTexturesPromise;
 let lastCanvasZoom = null;
 
-/** Load the module's SVG once and share the texture between all light markers. */
-function loadBulbTexture() {
-  if (!bulbTexturePromise) {
-    bulbTexturePromise = PIXI.Assets.load(ICON_PATH).catch((error) => {
-      bulbTexturePromise = undefined;
-      console.error(`${MODULE_ID} | Could not load the classic bulb icon.`, error);
-      ui.notifications?.warn("Classic Light Visuals: Das Glühbirnen-Symbol konnte nicht geladen werden.");
+/** Load both bulb states once and share their textures between all light markers. */
+function loadBulbTextures() {
+  if (!bulbTexturesPromise) {
+    bulbTexturesPromise = Promise.all([
+      PIXI.Assets.load(ICON_ON_PATH),
+      PIXI.Assets.load(ICON_OFF_PATH)
+    ]).then(([on, off]) => ({ on, off })).catch((error) => {
+      bulbTexturesPromise = undefined;
+      console.error(`${MODULE_ID} | Could not load the classic bulb icons.`, error);
+      ui.notifications?.warn("Classic Light Visuals: Die Glühbirnen-Symbole konnten nicht geladen werden.");
       return null;
     });
   }
-  return bulbTexturePromise;
+  return bulbTexturesPromise;
+}
+
+/** Use Foundry's own state check so the overlay follows its native on/off toggle. */
+function isLightSwitchedOff(light) {
+  try {
+    if (typeof light?._isLightSourceDisabled === "function") {
+      return Boolean(light._isLightSourceDisabled());
+    }
+  } catch (error) {
+    console.warn(`${MODULE_ID} | Could not read the native light state; using the hidden flag.`, error);
+  }
+  return light?.document?.hidden === true;
 }
 
 function getCanvasZoom() {
@@ -52,8 +68,9 @@ async function applyBulbToLight(light) {
   const handle = getLightOriginHandle(light);
   if (!handle) return;
 
-  const texture = await loadBulbTexture();
-  if (!texture || handle.destroyed) return;
+  const textures = await loadBulbTextures();
+  if (!textures || handle.destroyed) return;
+  const texture = isLightSwitchedOff(light) ? textures.off : textures.on;
 
   // The handle remains the interactive Foundry control. The non-interactive
   // sprite is only a visual overlay, so light selection and dragging remain
@@ -66,6 +83,9 @@ async function applyBulbToLight(light) {
     icon.eventMode = "none";
     icon.interactive = false;
     handle.addChild(icon);
+  } else if (icon.texture !== texture) {
+    // Swap only the visual texture; Foundry keeps control of the light handle.
+    icon.texture = texture;
   }
 
   // Keep the chosen size stable on screen while the canvas is zoomed.
@@ -110,6 +130,12 @@ Hooks.on("drawAmbientLight", (light) => {
 
 Hooks.on("refreshAmbientLight", (light) => {
   void applyBulbToLight(light);
+});
+
+// Native right-click on/off changes update the AmbientLight document.
+Hooks.on("updateAmbientLight", (document) => {
+  const light = canvas?.lighting?.placeables?.find((candidate) => candidate.document?.id === document.id);
+  if (light) void applyBulbToLight(light);
 });
 
 Hooks.on("canvasReady", () => refreshAllLightIcons());

@@ -1,8 +1,8 @@
 {
   "id": "classic-light-visuals",
   "title": "Classic Light Visuals",
-  "description": "Restores a classic light-bulb marker for Ambient Lights in Foundry VTT V14, with a per-client size setting.",
-  "version": "0.3.0",
+  "description": "Classic light-bulb overlays for Foundry VTT V14 Ambient Lights: white when active, red when switched off, with a per-client size setting.",
+  "version": "0.4.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14"
